@@ -1,4 +1,5 @@
 import { createApiClient, type HttpClient } from '~/utils/api-client'
+import { setCsrfToken } from '~/utils/csrf-token'
 
 /**
  * HTTP client for the app — a thin wrapper around `$fetch` that calls the
@@ -21,6 +22,14 @@ function createApi(): HttpClient {
     baseURL: apiBase,
     // Cross-origin calls (SPA origin → API origin) must send the auth cookies.
     credentials: 'include',
+    // Capture the CSRF token echoed by the backend on every response —
+    // the api client echoes it back on mutating requests (double-submit).
+    onResponse({ response }) {
+      const token = response.headers.get('X-XSRF-TOKEN')
+      if (token) {
+        setCsrfToken(token)
+      }
+    },
     // No `onResponseError` hook: ofetch 1.5.x creates the `FetchError` only
     // AFTER response hooks run, so `context.error` is undefined here and any
     // access to `error.data` throws, replacing the real error. The backend
